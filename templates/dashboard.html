@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Konsultasi Diare</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="topbar">
+            <div>
+                <span class="brand-badge">Dashboard Pengguna</span>
+                <h1>Selamat Datang, {{ user_nama }}</h1>
+                <p class="subtitle">{{ user_email }}</p>
+            </div>
+            <div class="nav-links">
+                <a href="{{ url_for('keluar') }}">Keluar</a>
+            </div>
+        </div>
+
+        <div class="result-card">
+            <h2>Skrining Awal Jenis Penyakit Diare</h2>
+            <p>
+                Jawab daftar gejala yang dialamin ayo <strong>Mulai Tes</strong>
+                untuk melihat kemungkinan klasifikasi diagnosis, saran penanganan awal, dan tanda bahaya.
+            </p>
+            <div class="actions" style="justify-content: flex-start; margin-top: 12px;">
+                <a class="btn-green" href="{{ url_for('konsultasi') }}">Mulai Tes</a>
+            </div>
+        </div>
+
+        <h3>Riwayat Konsultasi Anda</h3>
+        {% if riwayat_user %}
+        <table>
+            <thead>
+                <tr>
+                    <th>No.</th>
+                    <th>Tanggal</th>
+                    <th>Usia</th>
+                    <th>Hasil Diagnosis</th>
+                    <th>Catatan</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in riwayat_user %}
+                <tr>
+                    <td>#{{ item.id_konsultasi }}</td>
+                    <td>{{ item.tanggal }}</td>
+                    <td>{{ item.usia_tahun if item.usia_tahun is not none else '-' }}</td>
+                    <td>
+                        {% if item.nama_penyakit %}
+                        <strong>{{ item.id_penyakit_hasil }}</strong> &mdash; {{ item.nama_penyakit }}
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                    <td>{{ item.catatan_hasil or '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="meta">Belum ada riwayat konsultasi. Silakan klik tombol <strong>Mulai Tes</strong> untuk memulai.</p>
+        {% endif %}
+    </div>
+</body>
+</html>

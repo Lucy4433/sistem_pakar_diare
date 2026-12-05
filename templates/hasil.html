@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hasil Diagnosa Diare</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="topbar">
+            <span class="brand-badge">Hasil Skrining Forward Chaining</span>
+            <div class="nav-links">
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('konsultasi') }}">Tes Ulang</a>
+            </div>
+        </div>
+
+        <h1>Hasil Diagnosa</h1>
+        {% if nama_pengguna or usia_tahun is not none %}
+        <p class="meta">
+            Pasien: <strong>{{ nama_pengguna or '-' }}</strong>
+            {% if usia_tahun is not none %} &bull; Usia: <strong>{{ usia_tahun }} tahun</strong>{% endif %}
+            {% if id_konsultasi %} &bull; No. Sesi: <strong>#{{ id_konsultasi }}</strong>{% endif %}
+        </p>
+        {% endif %}
+
+        {% if hasil.red_flags %}
+        <div class="alert-danger">
+            <strong>Perhatian Tanda Bahaya (Red Flags):</strong>
+            <ul>
+                {% for rf in hasil.red_flags %}
+                <li><strong>{{ rf.id_gejala }}:</strong> {{ rf.nama_gejala }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if hasil.diagnosis_utama %}
+        <div class="result-card">
+            <h2>{{ hasil.diagnosis_utama.id_penyakit }} &mdash; {{ hasil.diagnosis_utama.nama_penyakit }}</h2>
+            <p>{{ hasil.diagnosis_utama.deskripsi }}</p>
+
+            <h3>Saran Penanganan Awal</h3>
+            <p>{{ hasil.diagnosis_utama.solusi }}</p>
+
+            {% if hasil.diagnosis_utama.catatan_rujukan %}
+            <p><strong>Catatan Rujukan:</strong> {{ hasil.diagnosis_utama.catatan_rujukan }}</p>
+            {% endif %}
+
+            <h3>Penjelasan Aturan (Forward Chaining)</h3>
+            <p>
+                Aturan aktif: <strong>{{ hasil.diagnosis_utama.aturan_pemicu }}</strong>
+                (Gejala pemicu: <strong>{{ hasil.diagnosis_utama.gejala_pemicu | join(', ') }}</strong>;
+                Jumlah tanda dehidrasi terdeteksi: <strong>{{ hasil.jumlah_tanda_dehidrasi }}</strong>).
+            </p>
+        </div>
+        {% else %}
+        <div class="result-card">
+            <h2>Belum Dapat Disimpulkan</h2>
+            <p>
+                Gejala yang dipilih belum memenuhi aturan diagnosis spesifik yang tersimpan di basis pengetahuan.
+                Sebaiknya konsultasikan langsung ke dokter untuk pemeriksaan lebih lanjut.
+            </p>
+        </div>
+        {% endif %}
+
+        <h3>Gejala yang Dipilih</h3>
+        {% if detail_gejala_terpilih %}
+        <ul>
+            {% for dg in detail_gejala_terpilih %}
+            <li><strong>{{ dg.id_gejala }}:</strong> {{ dg.nama_gejala }}</li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p>Tidak ada gejala yang dipilih.</p>
+        {% endif %}
+
+        <div class="actions">
+            <a class="btn-green" href="{{ url_for('konsultasi') }}">Konsultasi Ulang</a>
+            <a class="btn-secondary" href="{{ url_for('dashboard') }}">Kembali ke Dashboard</a>
+        </div>
+    </div>
+</body>
+</html>

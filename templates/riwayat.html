@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Riwayat Konsultasi Diare</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="topbar">
+            <h1>Riwayat Konsultasi</h1>
+            <div class="nav-links">
+                <a href="{{ url_for('index') }}">Beranda</a>
+                <a href="{{ url_for('konsultasi') }}">Konsultasi Baru</a>
+                <a href="{{ url_for('admin_login') }}">Admin</a>
+            </div>
+        </div>
+
+        {% if riwayat_list %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Tanggal</th>
+                    <th>Nama / Usia</th>
+                    <th>Hasil Diagnosis</th>
+                    <th>Catatan</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in riwayat_list %}
+                <tr>
+                    <td>#{{ row.id_konsultasi }}</td>
+                    <td>{{ row.tanggal }}</td>
+                    <td>
+                        {{ row.nama_pengguna or '-' }}
+                        {% if row.usia_tahun is not none %}({{ row.usia_tahun }} thn){% endif %}
+                    </td>
+                    <td>
+                        {% if row.nama_penyakit %}
+                        <strong>{{ row.id_penyakit_hasil }}</strong> &mdash; {{ row.nama_penyakit }}
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                    <td>{{ row.catatan_hasil or '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p>Belum ada data riwayat konsultasi yang tersimpan.</p>
+        {% endif %}
+    </div>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form Konsultasi Gejala Diare</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container centered-box">
+        <div class="topbar">
+            <span class="brand-badge">Tes Gejala Forward Chaining</span>
+            <div class="nav-links">
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('keluar') }}">Keluar</a>
+            </div>
+        </div>
+
+        <h1>Konsultasi Gejala Diare</h1>
+        <p class="subtitle">
+            Peserta: <strong>{{ user_nama }}</strong> &bull; Pilih gejala yang sesuai dengan kondisi pasien
+        </p>
+
+        <form action="{{ url_for('diagnosa') }}" method="POST">
+            <div class="form-group">
+                <label for="nama_pengguna">Nama Pasien (Opsional, default nama akun)</label>
+                <input type="text" id="nama_pengguna" name="nama_pengguna" value="{{ user_nama or '' }}" placeholder="Contoh: Pasien A">
+            </div>
+
+            <div class="form-group">
+                <label for="usia_tahun">Usia (Tahun, Opsional)</label>
+                <input type="number" id="usia_tahun" name="usia_tahun" min="0" max="120" placeholder="Contoh: 4">
+            </div>
+
+            <h3>Pilih Gejala yang Dialami</h3>
+            <div class="gejala-list">
+                {% for g in daftar_gejala %}
+                <label class="gejala-item">
+                    <input type="checkbox" name="gejala" value="{{ g.id_gejala }}">
+                    <span><strong>{{ g.id_gejala }}</strong> &mdash; {{ g.nama_gejala }}</span>
+                </label>
+                {% endfor %}
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="btn-green">Proses Diagnosa</button>
+                <a class="btn-secondary" href="{{ url_for('dashboard') }}">Kembali ke Dashboard</a>
+            </div>
+        </form>
+    </div>
+</body>
+</html>

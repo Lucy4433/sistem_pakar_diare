@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masuk / Daftar - Sistem Pakar Diare</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+        {% if error %}
+        <div class="alert-danger">{{ error }}</div>
+        {% endif %}
+
+        <!-- Halaman 1: Login Pengguna Lama -->
+        <div class="auth-card auth-card-blue centered-box" id="pageLogin">
+            <h2>Login</h2>
+            <p class="auth-desc">
+                Akses akun Anda untuk memulai tes dan mengelola riwayat konsultasi Anda.
+            </p>
+
+            <form method="POST" action="{{ url_for('index') }}">
+                <input type="hidden" name="mode" value="login">
+
+                <div class="form-group">
+                    <label for="login_email">Email</label>
+                    <input type="email" id="login_email" name="email" required placeholder="you@example.com">
+                </div>
+
+                <div class="form-group">
+                    <label for="login_nama">Nama Lengkap</label>
+                    <input type="text" id="login_nama" name="nama_lengkap" required placeholder="Nama Anda">
+                </div>
+
+                <div class="auth-submit-row">
+                    <button type="submit" class="btn">Login</button>
+                </div>
+            </form>
+
+            <p class="switch-hint">
+                Belum memiliki akun?
+                <a href="#create-account" class="link-green" onclick="tampilHalaman('register', event)">
+                    Daftar sekarang
+                </a>
+            </p>
+        </div>
+
+        <!-- Halaman 2: Create Account Pengguna Baru -->
+        <div class="auth-card auth-card-green centered-box" id="pageRegister" style="display: none;">
+            <h2>Create Account</h2>
+            <p class="auth-desc">
+                Daftar untuk mengakses diagnosa penyakit diare secara eksklusif.
+            </p>
+
+            <form method="POST" action="{{ url_for('index') }}">
+                <input type="hidden" name="mode" value="register">
+
+                <div class="form-group">
+                    <label for="register_nama">Nama Lengkap</label>
+                    <input type="text" id="register_nama" name="nama_lengkap" required placeholder="Nama Anda">
+                </div>
+
+                <div class="form-group">
+                    <label for="register_email">Email</label>
+                    <input type="email" id="register_email" name="email" required placeholder="you@example.com">
+                </div>
+
+                <div class="form-group">
+                    <label for="register_telepon">Nomor Telepon</label>
+                    <input type="text" id="register_telepon" name="no_telepon" required placeholder="08xxxxxxxxxx">
+                </div>
+
+                <div class="auth-submit-row">
+                    <button type="submit" class="btn-green">Sign Up</button>
+                </div>
+            </form>
+
+            <p class="switch-hint">
+                Sudah memiliki akun?
+                <a href="#login" class="link-blue" onclick="tampilHalaman('login', event)">
+                    Login
+                </a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        function tampilHalaman(halaman, event) {
+            if (event) {
+                event.preventDefault();
+            }
+            const pageLogin = document.getElementById("pageLogin");
+            const pageRegister = document.getElementById("pageRegister");
+
+            if (halaman === "register") {
+                pageLogin.style.display = "none";
+                pageRegister.style.display = "block";
+                document.getElementById("register_nama").focus();
+            } else {
+                pageRegister.style.display = "none";
+                pageLogin.style.display = "block";
+                document.getElementById("login_email").focus();
+            }
+        }
+    </script>
+</body>
+</html>
