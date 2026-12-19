@@ -19,6 +19,9 @@
             </div>
         </div>
 
+        {% if baru_daftar %}
+        <p class="disclaimer" role="status">Pendaftaran berhasil. Akun Anda sudah tersimpan.</p>
+        {% endif %}
         <div class="result-card">
             <h2>Skrining Awal Jenis Penyakit Diare</h2>
             <p>
@@ -31,7 +34,12 @@
         </div>
 
         <h3>Riwayat Konsultasi Anda</h3>
-        {% if riwayat_user %}
+        {% if riwayat_user is none %}
+        <div class="alert-danger" role="alert">
+            Anda sudah masuk. Riwayat belum bisa dimuat.
+            <a href="{{ url_for('dashboard') }}">Coba muat lagi</a>
+        </div>
+        {% elif riwayat_user %}
         <table>
             <thead>
                 <tr>

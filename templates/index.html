@@ -7,9 +7,10 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+    <div class="auth-wrapper">
 
         {% if error %}
-        <div class="alert-danger">{{ error }}</div>
+        <div class="alert-danger" role="alert">{{ error }}</div>
         {% endif %}
 
         <!-- Halaman 1: Login Pengguna Lama -->
@@ -24,12 +25,12 @@
 
                 <div class="form-group">
                     <label for="login_email">Email</label>
-                    <input type="email" id="login_email" name="email" required placeholder="you@example.com">
+                    <input type="email" id="login_email" maxlength="120" name="email" required placeholder="you@example.com">
                 </div>
 
                 <div class="form-group">
                     <label for="login_nama">Nama Lengkap</label>
-                    <input type="text" id="login_nama" name="nama_lengkap" required placeholder="Nama Anda">
+                    <input type="text" id="login_nama" maxlength="100" name="nama_lengkap" required placeholder="Nama Anda">
                 </div>
 
                 <div class="auth-submit-row">
@@ -57,17 +58,17 @@
 
                 <div class="form-group">
                     <label for="register_nama">Nama Lengkap</label>
-                    <input type="text" id="register_nama" name="nama_lengkap" required placeholder="Nama Anda">
+                    <input type="text" id="register_nama" maxlength="100" name="nama_lengkap" required placeholder="Nama Anda">
                 </div>
 
                 <div class="form-group">
                     <label for="register_email">Email</label>
-                    <input type="email" id="register_email" name="email" required placeholder="you@example.com">
+                    <input type="email" id="register_email" maxlength="120" name="email" required placeholder="you@example.com">
                 </div>
 
                 <div class="form-group">
                     <label for="register_telepon">Nomor Telepon</label>
-                    <input type="text" id="register_telepon" name="no_telepon" required placeholder="08xxxxxxxxxx">
+                    <input type="text" id="register_telepon" maxlength="25" name="no_telepon" required placeholder="08xxxxxxxxxx">
                 </div>
 
                 <div class="auth-submit-row">
@@ -85,10 +86,33 @@
     </div>
 
     <script>
+        let pending = false;
+        const buttons = document.querySelectorAll('form button[type="submit"]');
+        buttons.forEach(button => {
+            const label = button.textContent;
+            button.form.addEventListener('submit', event => {
+                if (pending) {
+                    event.preventDefault();
+                    return;
+                }
+                pending = true;
+                buttons.forEach(item => item.disabled = true);
+                button.textContent = label === 'Login' ? 'Sedang masuk…' : 'Mendaftarkan akun…';
+                button.form.setAttribute('aria-busy', 'true');
+            });
+            window.addEventListener('pageshow', () => {
+                pending = false;
+                button.disabled = false;
+                button.textContent = label;
+                button.form.removeAttribute('aria-busy');
+            });
+        });
+
         function tampilHalaman(halaman, event) {
             if (event) {
                 event.preventDefault();
             }
+            if (pending) return;
             const pageLogin = document.getElementById("pageLogin");
             const pageRegister = document.getElementById("pageRegister");
 

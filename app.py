@@ -1,5 +1,7 @@
 import os
 import secrets
+import time
+from contextlib import closing
 import mysql.connector
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, session
@@ -17,9 +19,25 @@ app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
 
 @app.errorhandler(mysql.connector.Error)
 def database_error(exc):
-    app.logger.error("MySQL error %s", exc.errno)
-    return "Database belum tersedia. Silakan coba lagi nanti.", 503
+    app.logger.error("MySQL error %s on %s %s", exc.errno, request.method, request.path)
+    if request.endpoint == "index":
+        message = "Layanan sedang sibuk. Tunggu sebentar sebelum mencoba lagi."
+        if request.form.get("mode") == "register":
+            message = "Pendaftaran belum dapat dikonfirmasi. Tunggu sebentar, lalu coba login dengan nama dan email tadi sebelum mendaftar ulang."
+        return render_template("index.html", error=message), 503
+    return render_template("database_error.html"), 503
 
+
+def read_with_retry(query):
+    # Hanya ulangi pembacaan. Jangan mengulang INSERT atau COMMIT.
+    for attempt in range(2):
+        try:
+            with closing(get_db_connection()) as conn, closing(conn.cursor(dictionary=True)) as cursor:
+                return query(cursor)
+        except mysql.connector.Error as exc:
+            if attempt or exc.errno not in {1040, 1203, 1226, 2006, 2013}:
+                raise
+            time.sleep(0.4 + secrets.randbelow(400) / 1000)
 
 
 def user_required(f):
@@ -47,53 +65,47 @@ def index():
             error = "Nama dan email wajib diisi."
         elif mode == "register" and not no_telp:
             error = "Nomor telepon wajib diisi untuk pengguna baru."
-        else:
-            conn = get_db_connection()
-            cursor = conn.cursor(dictionary=True)
-            try:
-                if mode == "register":
-                    cursor.execute("SELECT id_user FROM users WHERE email = %s", (email,))
-                    existing = cursor.fetchone()
-                    if existing:
-                        error = "Email sudah terdaftar. Silakan beralih ke tab Masuk."
-                    else:
-                        cursor.execute(
-                            """
-                            INSERT INTO users (nama_lengkap, email, no_telepon)
-                            VALUES (%s, %s, %s)
-                            """,
-                            (nama, email, no_telp),
-                        )
-                        conn.commit()
-                        session["user_id"] = cursor.lastrowid
-                        session["user_nama"] = nama
-                        session["user_email"] = email
-                        return redirect(url_for("dashboard"))
-                else:
+        elif len(nama) > 100 or len(email) > 120 or (mode == "register" and len(no_telp) > 25):
+            error = "Nama maksimal 100 karakter, email 120 karakter, dan nomor telepon 25 karakter."
+        elif mode == "register":
+            # Indeks UNIQUE email juga menangani dua permintaan yang datang bersamaan.
+            with closing(get_db_connection()) as conn, closing(conn.cursor()) as cursor:
+                try:
                     cursor.execute(
-                        """
-                        SELECT id_user, nama_lengkap, email
-                        FROM users
-                        WHERE email = %s AND LOWER(nama_lengkap) = LOWER(%s)
-                        """,
-                        (email, nama),
+                        "INSERT INTO users (nama_lengkap, email, no_telepon) VALUES (%s, %s, %s)",
+                        (nama, email, no_telp),
                     )
-                    user_row = cursor.fetchone()
-                    if user_row:
-                        session["user_id"] = user_row["id_user"]
-                        session["user_nama"] = user_row["nama_lengkap"]
-                        session["user_email"] = user_row["email"]
-                        return redirect(url_for("dashboard"))
-                    error = "Nama atau email tidak cocok. Jika pengguna baru, pilih tab Daftar."
-            finally:
-                cursor.close()
-                conn.close()
+                except mysql.connector.IntegrityError as exc:
+                    if exc.errno != 1062:
+                        raise
+                    error = "Email sudah terdaftar. Silakan login dengan nama dan email Anda."
+                else:
+                    user_id = cursor.lastrowid
+                    conn.commit()
+                    session.update(user_id=user_id, user_nama=nama, user_email=email, baru_daftar=True)
+                    return redirect(url_for("dashboard"), code=303)
+        else:
+            def find_user(cursor):
+                cursor.execute(
+                    "SELECT id_user, nama_lengkap, email FROM users "
+                    "WHERE email = %s AND LOWER(nama_lengkap) = LOWER(%s)",
+                    (email, nama),
+                )
+                return cursor.fetchone()
+
+            user = read_with_retry(find_user)
+            if user:
+                session.update(user_id=user["id_user"], user_nama=user["nama_lengkap"],
+                               user_email=user["email"], baru_daftar=False)
+                return redirect(url_for("dashboard"), code=303)
+            error = "Nama atau email tidak cocok. Jika pengguna baru, pilih tab Daftar."
 
     return render_template("index.html", error=error)
 
 
 @app.route("/keluar")
 def keluar():
+    session.pop("baru_daftar", None)
     session.pop("user_id", None)
     session.pop("user_nama", None)
     session.pop("user_email", None)
@@ -103,9 +115,7 @@ def keluar():
 @app.route("/dashboard", methods=["GET"])
 @user_required
 def dashboard():
-    conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
-    try:
+    def load_history(cursor):
         cursor.execute(
             """
             SELECT k.id_konsultasi, k.tanggal, k.usia_tahun,
@@ -117,16 +127,22 @@ def dashboard():
             """,
             (session["user_id"],),
         )
-        riwayat_user = cursor.fetchall()
-    finally:
-        cursor.close()
-        conn.close()
+        return cursor.fetchall()
+
+    # Akun yang baru dibuat belum mempunyai konsultasi.
+    baru_daftar = session.pop("baru_daftar", False)
+    try:
+        riwayat_user = [] if baru_daftar else read_with_retry(load_history)
+    except mysql.connector.Error as exc:
+        app.logger.error("MySQL error %s on dashboard history", exc.errno)
+        riwayat_user = None
 
     return render_template(
         "dashboard.html",
         user_nama=session.get("user_nama"),
         user_email=session.get("user_email"),
         riwayat_user=riwayat_user,
+        baru_daftar=baru_daftar,
     )
 
 

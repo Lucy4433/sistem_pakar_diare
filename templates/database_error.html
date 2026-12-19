@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layanan sedang sibuk</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="auth-card auth-card-blue centered-box">
+        <h1>Layanan sedang sibuk</h1>
+        <p>Tunggu sebentar, lalu coba lagi. Jika baru mengirim konsultasi, periksa riwayat sebelum mengirim ulang.</p>
+        <a class="btn" href="{{ url_for('dashboard') }}">Kembali ke dashboard</a>
+    </main>
+</body>
+</html>
