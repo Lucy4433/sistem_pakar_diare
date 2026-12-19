@@ -1,0 +1,8 @@
+.env*
+!.env.example
+*.sql
+*.pem
+*.key
+__pycache__/
+.venv/
+.vercel/

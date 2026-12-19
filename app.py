@@ -1,10 +1,25 @@
+import os
+import secrets
+import mysql.connector
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, session
 from config import get_db_connection
 from inference_fc import ambil_basis_pengetahuan, jalankan_forward_chaining
 
-app = Flask(__name__)
-app.secret_key = "ganti-dengan-kunci-rahasia-kamu"
+app = Flask(__name__, static_folder="public/static", static_url_path="/static")
+app.secret_key = os.getenv("FLASK_SECRET_KEY")
+if os.getenv("VERCEL") == "1" and len(app.secret_key or "") < 32:
+    raise RuntimeError("Atur FLASK_SECRET_KEY minimal 32 karakter.")
+app.secret_key = app.secret_key or secrets.token_hex(32)
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
+                  SESSION_COOKIE_SECURE=os.getenv("VERCEL") == "1")
+
+
+@app.errorhandler(mysql.connector.Error)
+def database_error(exc):
+    app.logger.error("MySQL error %s", exc.errno)
+    return "Database belum tersedia. Silakan coba lagi nanti.", 503
+
 
 
 def user_required(f):
@@ -197,4 +212,4 @@ def diagnosa():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False, port=5002)
