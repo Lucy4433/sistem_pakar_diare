@@ -50,3 +50,10 @@ Gunakan branch `main` dan preset Flask. File CSS berada di `public/static/style.
 | `MYSQL_CA_PEM` | Opsional, isi sertifikat CA publik jika penyedia menggunakan CA khusus |
 
 Jangan commit kredensial, file SQL, atau data pengguna. Setelah mengubah variabel, lakukan deployment baru dari revisi yang benar. Periksa status deployment dan commit yang aktif sebelum menguji aplikasi. Jika muncul HTTP 503, periksa kode kesalahan MySQL di Runtime Logs serta pengaturan koneksi dan TLS.
+
+### Memeriksa deployment setelah push
+
+1. Buka commit terbaru di GitHub dan catat ID pendeknya.
+2. Periksa status Vercel pada commit itu. Jika gagal, buka **Details** untuk melihat alasannya.
+3. Di Vercel, buka **Deployments** dan cocokkan ID commit dengan bagian **Source**. Pastikan deployment Production berstatus **Ready** dan **Current**.
+4. Buka domain produksi dan periksa apakah halaman login beserta tampilannya dimuat dengan benar.
